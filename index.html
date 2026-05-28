@@ -1,0 +1,568 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>はじめての AIエージェント — 37分のAnthropic動画を、絵と例えで15分で</title>
+<meta name="description" content="Anthropicが公開した37分の解説動画『Ship your first Managed Agent』を、専門用語を使わずに図解。非エンジニアでも“AIエージェントとは何か／何が新しいのか”がわかります。">
+<style>
+  :root{
+    --bg:#f4f8ff;
+    --bg2:#e7efff;
+    --ink:#0b1f3a;
+    --muted:#516483;
+    --line:#d3deef;
+    --line2:#e4ecf8;
+    --accent:#1f5fff;
+    --accent2:#0e3fa8;
+    --accent-soft:#e3edff;
+    --warm:#ff9b3d;
+    --warm-soft:#fff1de;
+    --good:#10a37f;
+    --good-soft:#e1f6ee;
+    --pink:#ff6b9a;
+    --pink-soft:#ffe1ec;
+    --purple:#8a5cff;
+    --purple-soft:#ece1ff;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:linear-gradient(180deg,var(--bg),var(--bg2));color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue","Hiragino Sans","Yu Gothic UI",sans-serif;line-height:1.85;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:980px;margin:0 auto;padding:32px 22px 120px}
+  /* ---------- HERO ---------- */
+  .hero{
+    background:#fff;border:1px solid var(--line);border-radius:24px;
+    padding:36px 36px 32px;box-shadow:0 14px 40px rgba(15,41,99,0.07);
+    text-align:center;
+  }
+  .badge-top{
+    display:inline-block;background:var(--accent-soft);color:var(--accent2);
+    padding:6px 14px;border-radius:999px;font-size:12px;font-weight:700;letter-spacing:.1em;
+  }
+  h1{font-size:34px;line-height:1.3;margin:14px 0 10px;letter-spacing:-.01em}
+  .lead{font-size:17px;color:var(--muted);max-width:680px;margin:0 auto}
+  .hero-meta{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:18px}
+  .chip{
+    display:inline-flex;align-items:center;gap:6px;
+    background:#f4f8ff;color:var(--ink);
+    border:1px solid var(--line);border-radius:999px;
+    padding:6px 14px;font-size:12.5px;font-weight:600;
+  }
+  .src{margin-top:18px;font-size:13px;color:var(--muted)}
+  .src a{color:var(--accent2);border-bottom:1px dotted var(--accent2);text-decoration:none}
+
+  /* ---------- SECTION ---------- */
+  section{margin-top:48px}
+  h2{font-size:24px;line-height:1.4;margin:0 0 8px;letter-spacing:-.005em;display:flex;align-items:center;gap:14px}
+  h2 .num{
+    display:inline-flex;align-items:center;justify-content:center;
+    width:38px;height:38px;border-radius:12px;
+    background:var(--accent);color:#fff;font-size:15px;font-weight:800;
+  }
+  h2 .sub{font-size:13px;color:var(--muted);font-weight:500;display:block;margin-top:2px}
+  .hh{display:flex;flex-direction:column;gap:0}
+  p{margin:10px 0}
+  .lede{font-size:15.5px;color:var(--muted);margin:6px 0 18px}
+
+  .card{
+    background:#fff;border:1px solid var(--line);border-radius:18px;
+    padding:24px 26px;box-shadow:0 6px 18px rgba(15,41,99,0.05);
+  }
+  .card + .card{margin-top:14px}
+
+  /* ---------- One-line answer ---------- */
+  .answer{
+    background:linear-gradient(135deg,#0e3fa8,#1f5fff);
+    color:#fff;border-radius:22px;padding:30px 32px;
+    box-shadow:0 18px 40px rgba(15,41,99,0.22);
+  }
+  .answer .label{font-size:12px;letter-spacing:.18em;color:#bcd0ff;font-weight:700;text-transform:uppercase}
+  .answer .big{font-size:22px;line-height:1.55;margin:10px 0 4px;font-weight:700}
+  .answer .small{font-size:14px;color:#dbe6ff}
+
+  /* ---------- Restaurant analogy ---------- */
+  .restaurant{
+    display:grid;grid-template-columns:1fr 1fr;gap:18px;
+  }
+  @media (max-width:780px){.restaurant{grid-template-columns:1fr}}
+  .role{
+    background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px 22px;
+    display:flex;gap:16px;align-items:flex-start;
+  }
+  .role .ico{
+    width:64px;height:64px;border-radius:18px;flex-shrink:0;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .role .t{font-weight:800;font-size:16px;margin:0 0 2px}
+  .role .sub{font-size:12px;color:var(--muted);margin-bottom:6px}
+  .role .d{font-size:14px;color:var(--ink)}
+  .role.blue .ico{background:var(--accent-soft)}
+  .role.warm .ico{background:var(--warm-soft)}
+  .role.good .ico{background:var(--good-soft)}
+  .role.pink .ico{background:var(--pink-soft)}
+  .role.purple .ico{background:var(--purple-soft)}
+
+  /* ---------- Before / After ---------- */
+  .ba{display:grid;grid-template-columns:1fr auto 1fr;gap:18px;align-items:stretch}
+  @media (max-width:780px){.ba{grid-template-columns:1fr}.ba .arrow{transform:rotate(90deg)}}
+  .ba .col{
+    background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px 24px;
+  }
+  .ba .col.before{background:#fff7ef;border-color:#ffd7a8}
+  .ba .col.after{background:#eef5ff;border-color:#b8cdf6}
+  .ba h3{margin:0 0 10px;font-size:16px;display:flex;align-items:center;gap:8px}
+  .ba .before h3{color:#8a4b00}
+  .ba .after h3{color:var(--accent2)}
+  .ba ul{margin:0;padding-left:18px}
+  .ba li{font-size:14px;line-height:1.7;margin:6px 0}
+  .ba .arrow{
+    align-self:center;font-size:34px;color:var(--accent);font-weight:800;
+  }
+
+  /* ---------- 6 steps as picture book ---------- */
+  .steps{display:grid;grid-template-columns:1fr;gap:14px}
+  .stp{
+    background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px 24px;
+    display:grid;grid-template-columns:auto 1fr;gap:22px;align-items:flex-start;
+  }
+  .stp .num{
+    width:54px;height:54px;border-radius:14px;background:linear-gradient(135deg,#1f5fff,#0e3fa8);
+    color:#fff;display:flex;align-items:center;justify-content:center;
+    font-weight:800;font-size:22px;
+  }
+  .stp h3{margin:0 0 4px;font-size:17px}
+  .stp .one{font-size:14px;color:var(--muted);margin-bottom:8px}
+  .stp .body{font-size:14.5px}
+  .stp .pic{
+    margin-top:12px;background:#f6f9ff;border:1px dashed #c8d8f6;border-radius:12px;
+    padding:14px;display:flex;align-items:center;gap:14px;
+  }
+  .stp .pic .em{
+    background:var(--accent-soft);color:var(--accent2);border-radius:10px;
+    padding:6px 12px;font-size:12.5px;font-weight:700;white-space:nowrap;
+  }
+  .stp .pic .arr{color:var(--accent);font-weight:800}
+  .stp .pic .lab{font-size:12.5px;color:var(--muted)}
+
+  /* ---------- Concrete example ---------- */
+  .example{
+    background:#fff;border:1px solid var(--line);border-radius:22px;padding:28px;
+  }
+  .demo{
+    display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-top:14px;
+  }
+  @media (max-width:780px){.demo{grid-template-columns:1fr}}
+  .demo .c{
+    background:#f6f9ff;border:1px solid var(--line2);border-radius:14px;padding:16px 18px;
+  }
+  .demo .c .h{font-weight:800;font-size:14px;color:var(--accent2);margin-bottom:4px}
+  .demo .c .d{font-size:13px;color:var(--muted)}
+
+  /* ---------- Why does it matter ---------- */
+  .why{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media (max-width:780px){.why{grid-template-columns:1fr}}
+  .why .w{
+    background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px 20px;
+  }
+  .why .w h3{margin:0 0 4px;font-size:15px;color:var(--accent2)}
+  .why .w p{font-size:13.5px;color:var(--muted);margin:0}
+
+  /* ---------- FAQ ---------- */
+  details{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin-top:10px}
+  details + details{margin-top:8px}
+  details summary{cursor:pointer;font-weight:700;list-style:none;display:flex;justify-content:space-between;align-items:center}
+  details summary::-webkit-details-marker{display:none}
+  details summary::after{content:"＋";color:var(--accent);font-weight:800;margin-left:12px}
+  details[open] summary::after{content:"−"}
+  details p{font-size:14px;color:var(--muted);margin:10px 0 0}
+
+  /* ---------- TODO checklist ---------- */
+  .todo{background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px 24px}
+  .todo h3{margin:0 0 8px;font-size:16px}
+  .todo ol{margin:0;padding-left:22px}
+  .todo li{font-size:14.5px;line-height:1.85;margin:4px 0}
+  .todo li b{color:var(--accent2)}
+
+  /* ---------- footer ---------- */
+  footer{margin-top:60px;padding-top:20px;border-top:1px solid var(--line);font-size:12px;color:var(--muted);text-align:center}
+  footer a{color:var(--accent2);text-decoration:none}
+
+  /* glossary tooltip-like dotted */
+  .term{border-bottom:1px dotted var(--accent2);color:var(--accent2);font-weight:700}
+
+  /* tech detail */
+  .more{margin-top:14px}
+  .more summary{font-size:13px;color:var(--muted);font-weight:600}
+
+  /* big section spacing */
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media (max-width:780px){.grid-2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- ─────────────── HERO ─────────────── -->
+<header class="hero">
+  <span class="badge-top">非エンジニア向け図解</span>
+  <h1>はじめての AIエージェント</h1>
+  <p class="lead">Anthropic（クロードを作っている会社）が公開した <b>37分の解説動画</b> を、専門用語を使わずに、絵と例え話で <b>15分</b> で読めるようにまとめました。</p>
+  <div class="hero-meta">
+    <span class="chip">出典：YouTube『Ship your first Managed Agent』</span>
+    <span class="chip">公開：2026年5月26日</span>
+    <span class="chip">長さ：37分</span>
+  </div>
+  <div class="src">
+    元動画：<a href="https://www.youtube.com/watch?v=19HDQ9HppOA">youtube.com/watch?v=19HDQ9HppOA</a><br>
+    紹介ツイート：<a href="https://x.com/kirillk_web3/status/2059705644983136638">x.com/kirillk_web3/status/2059705644983136638</a>
+  </div>
+</header>
+
+<!-- ─────────────── ONE-LINE ANSWER ─────────────── -->
+<section>
+  <div class="answer">
+    <div class="label">この動画が言っていること（1行）</div>
+    <div class="big">「自分専用のAIアシスタントを作って、社内に配って、24時間働かせる」が、ようやくボタン1つで出来るようになった。</div>
+    <div class="small">これまでは “動くAIアシスタントを世に出す” のに、エンジニアが3〜6か月かかっていた裏方作業（部屋を用意する／鍵を管理する／途中で止まったら再開する……）を、Anthropic が肩代わりしてくれるようになった、という発表です。</div>
+  </div>
+</section>
+
+<!-- ─────────────── WHAT IS AGENT ─────────────── -->
+<section>
+  <div class="hh">
+    <h2><span class="num">1</span>そもそも“AIエージェント”って？</h2>
+    <p class="lede">「賢いチャットAI」と何が違うのか、まずレストランで例えます。</p>
+  </div>
+
+  <div class="card">
+    <p><b>チャットAI</b>＝ 注文を聞いて、口頭でレシピを教えてくれる人。</p>
+    <p><b>AIエージェント</b>＝ <b>厨房に入って、自分で野菜を切って、火を入れて、皿に盛って、出てくる</b>人。</p>
+    <p style="color:var(--muted);font-size:14px">違いは「自分で<b>手を動かして</b>、<b>道具を使って</b>、<b>目標までやり切る</b>」こと。途中で失敗したら自分でリカバーして、終わったら「できました」と報告してくれます。</p>
+  </div>
+
+  <h3 style="margin-top:24px;font-size:16px;color:var(--accent2)">登場人物は4人だけ</h3>
+  <p class="lede">動画で出てくる専門用語は、結局この4つだけ。レストランに例えるとこうなります。</p>
+
+  <div class="restaurant">
+    <div class="role blue">
+      <div class="ico">
+        <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+          <rect x="6" y="4" width="20" height="24" rx="3" fill="#1f5fff"/>
+          <rect x="9" y="8" width="14" height="2" rx="1" fill="#fff"/>
+          <rect x="9" y="12" width="14" height="2" rx="1" fill="#fff"/>
+          <rect x="9" y="16" width="10" height="2" rx="1" fill="#fff"/>
+          <rect x="9" y="20" width="12" height="2" rx="1" fill="#fff"/>
+        </svg>
+      </div>
+      <div>
+        <div class="t">Agent（エージェント）</div>
+        <div class="sub">＝ レシピ集＋専門スタッフ</div>
+        <div class="d">「あなたは何ができる人で、どんな道具を使ってよくて、どんな性格で接客するか」を書いた<b>定義書</b>。一度作れば何度でも呼び出せる。バージョン管理されるので、修正してもいつでも前の版に戻せる。</div>
+      </div>
+    </div>
+
+    <div class="role warm">
+      <div class="ico">
+        <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+          <rect x="3" y="9" width="26" height="18" rx="2" fill="#ff9b3d"/>
+          <rect x="6" y="13" width="6" height="6" rx="1" fill="#fff"/>
+          <rect x="14" y="13" width="6" height="6" rx="1" fill="#fff"/>
+          <rect x="22" y="13" width="4" height="6" rx="1" fill="#fff"/>
+          <rect x="7" y="5" width="18" height="4" rx="1" fill="#ffb976"/>
+        </svg>
+      </div>
+      <div>
+        <div class="t">Environment（環境）</div>
+        <div class="sub">＝ 厨房（キッチン）</div>
+        <div class="d">エージェントが実際に手を動かす<b>作業部屋</b>。Anthropic 側で用意してくれるクラウドの厨房を借りるか、自社の社内システムにつなぐ専用厨房にするかを選ぶ。インターネットへの接続範囲もここで決められる。</div>
+      </div>
+    </div>
+
+    <div class="role good">
+      <div class="ico">
+        <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+          <circle cx="16" cy="16" r="11" fill="#10a37f"/>
+          <path d="M11 16l4 4 6-8" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        </svg>
+      </div>
+      <div>
+        <div class="t">Session（セッション）</div>
+        <div class="sub">＝ 1件の注文に対応中の状態</div>
+        <div class="d">「<b>このレシピ集を持ったスタッフ</b>が、<b>この厨房</b>で、<b>この注文</b>に取り組んでいます」という<b>現在進行形の状態</b>。途中で別の注文が来たら別のセッションを立てるだけ。終わると自動で片付く。</div>
+      </div>
+    </div>
+
+    <div class="role purple">
+      <div class="ico">
+        <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+          <path d="M4 8h24l-2 16H6L4 8z" fill="#8a5cff"/>
+          <rect x="10" y="4" width="12" height="6" rx="1" fill="#a786ff"/>
+          <circle cx="12" cy="16" r="1.5" fill="#fff"/>
+          <circle cx="20" cy="16" r="1.5" fill="#fff"/>
+          <path d="M12 20c1 1.5 2 2 4 2s3-.5 4-2" stroke="#fff" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div>
+        <div class="t">Events（イベント）</div>
+        <div class="sub">＝ ホールと厨房のやりとり</div>
+        <div class="d">「<b>お客様の追加注文</b>」「<b>料理できました</b>」「<b>調理中</b>」「<b>もう注文ないので閉店</b>」みたいに、<b>双方向のメッセージ</b>がリアルタイムで流れる。アプリ側はこれを見ているだけで進捗が分かる。</div>
+      </div>
+    </div>
+  </div>
+
+  <p style="font-size:13.5px;color:var(--muted);margin-top:14px">この4つを覚えれば、動画の専門用語は全部読み解けます。</p>
+</section>
+
+<!-- ─────────────── BEFORE / AFTER ─────────────── -->
+<section>
+  <div class="hh">
+    <h2><span class="num">2</span>これまでと、これからの違い</h2>
+    <p class="lede">動画の核心は「面倒な裏方を肩代わりしてくれる」こと。何がどう楽になったかを並べてみます。</p>
+  </div>
+
+  <div class="ba">
+    <div class="col before">
+      <h3>これまで（自分で全部）</h3>
+      <ul>
+        <li>AIに作業させる<b>専用の部屋（サーバー）</b>を借りる</li>
+        <li>そこに <b>ツール</b>（ファイル操作・Webアクセス等）を1個ずつ入れる</li>
+        <li><b>パスワードや鍵</b>を安全に渡す仕組みを自作</li>
+        <li>途中で止まったら<b>再開する仕組み</b>を自作</li>
+        <li>会話の <b>履歴管理</b> を自作</li>
+        <li>AIが <b>暴走しないようガード</b> を自作</li>
+        <li style="color:#8a4b00;font-weight:700;margin-top:8px">→ ここまでで <b>3〜6か月</b></li>
+      </ul>
+    </div>
+
+    <div class="arrow">→</div>
+
+    <div class="col after">
+      <h3>これから（Anthropicに任せる）</h3>
+      <ul>
+        <li>「<b>こういう仕事をする人です</b>」を1回書く</li>
+        <li>「<b>こういう部屋を使ってください</b>」を1回書く</li>
+        <li>あとは <b>「やって！」</b> と頼むだけ</li>
+        <li>裏方（部屋・鍵・再開・履歴・安全装置）は全部 <b>Anthropic 側</b> が用意</li>
+        <li>料金は <b>1時間あたり約12円</b>＋AIの利用料</li>
+        <li style="color:var(--accent2);font-weight:700;margin-top:8px">→ 早ければ <b>30分</b> で最初の1体が動く</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ─────────────── 6 STEPS ─────────────── -->
+<section>
+  <div class="hh">
+    <h2><span class="num">3</span>動画で見せていた “6ステップ”</h2>
+    <p class="lede">動画の本編は、この6ステップで進みます。1つずつ、絵に置き換えて読んでみてください。</p>
+  </div>
+
+  <div class="steps">
+
+    <div class="stp">
+      <div class="num">1</div>
+      <div>
+        <h3>レシピ集を作る（Agent を定義）</h3>
+        <div class="one">「あなたは“障害調査の専門家”です。落ち着いて原因を3つ挙げてください。使っていい道具はこれです」と書く。</div>
+        <div class="body">一度書いて保存。修正するとバージョンが上がるので、いつでも前の版に戻せます。<b>毎回書き直すのはNG</b>（動画で繰り返し強調）。</div>
+        <div class="pic">
+          <span class="em">役割：障害調査AI</span>
+          <span class="arr">＋</span>
+          <span class="em">道具：ログ閲覧・Slack送信・Web検索</span>
+          <span class="arr">＝</span>
+          <span class="em">レシピ集 v1</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="stp">
+      <div class="num">2</div>
+      <div>
+        <h3>厨房を用意する（Environment を作成）</h3>
+        <div class="one">AIに手を動かしてもらう「作業部屋」を借りる。クラウド or 社内のどちらか。</div>
+        <div class="body">最初は Anthropic のクラウド厨房で十分。社内の機密データを触らせたいときだけ社内サーバーに専用厨房を建てます。</div>
+        <div class="pic">
+          <span class="em">クラウド厨房（既製品）</span>
+          <span class="lab">or</span>
+          <span class="em">社内サーバーに自分の厨房を建てる</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="stp">
+      <div class="num">3</div>
+      <div>
+        <h3>“今から1件やります” と宣言する（Session を開始）</h3>
+        <div class="one">「このレシピ集×この厨房」で1件の作業を始める、と Anthropic に伝える。</div>
+        <div class="body">作業ごとに1つ立ち上げ、終わったら自動で閉じる。同じレシピ集で<b>並行して何件も</b>立ち上げられるのが強み。</div>
+        <div class="pic">
+          <span class="em">レシピ集</span>
+          <span class="arr">×</span>
+          <span class="em">厨房</span>
+          <span class="arr">＝</span>
+          <span class="em">セッション開始（注文受付）</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="stp">
+      <div class="num">4</div>
+      <div>
+        <h3>注文を出して、進捗を眺める（Events をストリーム受信）</h3>
+        <div class="one">「○○の障害を調査して」とお願いし、進行状況が刻々と返ってくるのを画面で見る。</div>
+        <div class="body">「ログ見てます」「コマンド実行中」「結果が出ました」がリアルタイムに届きます。<b>テレビの実況中継</b>のような感覚。</div>
+        <div class="pic">
+          <span class="em">お願い：原因を3つ挙げて</span>
+          <span class="arr">→</span>
+          <span class="em">調査中…</span>
+          <span class="arr">→</span>
+          <span class="em">完了：3案提示</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="stp">
+      <div class="num">5</div>
+      <div>
+        <h3>自社の道具をつなぐ（カスタムツール＝MCP）</h3>
+        <div class="one">「うちの監視ダッシュボード」や「うちのチケット管理」も操作できるように接続する。</div>
+        <div class="body">合言葉は <b>「鍵は別の金庫（Vault）に入れる」</b>。レシピ集の中にパスワードを直書きしないのが鉄則です（書くと事故ります）。</div>
+        <div class="pic">
+          <span class="em">レシピ集（鍵なし）</span>
+          <span class="arr">＋</span>
+          <span class="em">金庫（Vault）に鍵を保管</span>
+          <span class="arr">＝</span>
+          <span class="em">安全に道具に触れる</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="stp">
+      <div class="num">6</div>
+      <div>
+        <h3>本番運用のかたちに整える（人間の承認を挟む等）</h3>
+        <div class="one">「サーバー再起動」みたいな“取り返しのつかない操作”は、<b>必ず人間に確認を取る</b>仕組みを挟む。</div>
+        <div class="body">AIが暴走しても止められる安全装置を、アプリ側で1枚噛ませる。動画では「ループはホスト任せにして、人間は“蛇口”だけ持つ」という言い方で説明されます。</div>
+        <div class="pic">
+          <span class="em">AI：再起動します</span>
+          <span class="arr">→</span>
+          <span class="em">人間：OK／NG</span>
+          <span class="arr">→</span>
+          <span class="em">実行 or キャンセル</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ─────────────── CONCRETE EXAMPLE ─────────────── -->
+<section>
+  <div class="hh">
+    <h2><span class="num">4</span>動画の具体例：障害調査AI</h2>
+    <p class="lede">動画で実演されるのは「サーバーが急に変になった！原因を調べて」と頼むと、ログを見て、再現して、原因仮説を出してくれるAIです。</p>
+  </div>
+
+  <div class="example">
+    <p style="margin:0;font-size:15px"><b>シナリオ：</b> 「決済システムがエラー連発してます。何が起きたか調べてください」とAIに依頼する。</p>
+    <div class="demo">
+      <div class="c">
+        <div class="h">1. ログを集める</div>
+        <div class="d">過去30分のエラーログを取得し、エラーが急増した時刻を特定。</div>
+      </div>
+      <div class="c">
+        <div class="h">2. 仮説を立てる</div>
+        <div class="d">「直前のデプロイが原因？」「DB負荷？」「外部API障害？」と3つの可能性を洗い出し。</div>
+      </div>
+      <div class="c">
+        <div class="h">3. 検証して報告</div>
+        <div class="d">各仮説を、コマンドを叩いて自分で検証。最終的に「直前デプロイの設定ミスが原因です」と報告。</div>
+      </div>
+    </div>
+    <p style="font-size:13.5px;color:var(--muted);margin-top:14px">これを人間がやると30分〜2時間。AIは数分。<b>当直エンジニアの“相棒”</b>として配置できる、というのが動画のゴール像です。</p>
+  </div>
+</section>
+
+<!-- ─────────────── WHY MATTER ─────────────── -->
+<section>
+  <div class="hh">
+    <h2><span class="num">5</span>非エンジニアの自分にも関係ある？</h2>
+    <p class="lede">あります。今までは「エンジニアに頼まないと作れなかった業務AI」が、企画担当・営業・人事・経理が直接<b>言葉で発注</b>できる時代に変わります。</p>
+  </div>
+  <div class="why">
+    <div class="w"><h3>営業</h3><p>「先週の商談メモから案件化しそうな3件を抜き出してSlackに投げて」</p></div>
+    <div class="w"><h3>人事</h3><p>「応募者のレジュメをJDと照合してスコア付けし、Notionに整理して」</p></div>
+    <div class="w"><h3>経理</h3><p>「請求書PDFを読んで会計システムに仕分け候補を入れて、不明点だけ私に聞いて」</p></div>
+    <div class="w"><h3>マーケ</h3><p>「競合の新着プレスリリースを毎朝集めて、要約と差分をメールに」</p></div>
+    <div class="w"><h3>カスタマーサポート</h3><p>「問い合わせを分類し、過去回答から下書きを作って一次回答だけ自動化」</p></div>
+    <div class="w"><h3>個人の生活</h3><p>「届いたメール群から“返信が必要なもの”だけ抽出して、文案も用意して」</p></div>
+  </div>
+</section>
+
+<!-- ─────────────── TODO ─────────────── -->
+<section>
+  <div class="hh">
+    <h2><span class="num">6</span>明日の自分にできる3つの行動</h2>
+    <p class="lede">「動画を見て終わり」にしないために。エンジニアじゃなくても出来る順に並べました。</p>
+  </div>
+  <div class="todo">
+    <ol>
+      <li><b>欲しいAI業務アシスタントを1つだけ言語化する。</b><br>「私が今、誰かにお願いしたら30分浮く作業」を1つだけ書き出す。これが将来の Agent の “レシピ” の素になります。</li>
+      <li><b>その作業に必要な「道具」を3つ書く。</b><br>例：①Gmailを読む ②Notionに書く ③スプレッドシートに転記する。これが将来の「カスタムツール」リストになります。</li>
+      <li><b>「絶対にAIに勝手にやらせたくない一手」を決める。</b><br>例：送信ボタンだけは人間が押す／500万円超の発注は人間承認。これが「人間の承認を挟む」設計になります。</li>
+    </ol>
+    <p style="font-size:13.5px;color:var(--muted);margin-top:10px">この3つを書いておくと、エンジニアに頼むときも、自分で Claude.ai で試すときも、<b>30分でMVP</b>まで辿り着けます。</p>
+  </div>
+</section>
+
+<!-- ─────────────── FAQ ─────────────── -->
+<section>
+  <div class="hh">
+    <h2><span class="num">7</span>よくある質問</h2>
+  </div>
+
+  <details>
+    <summary>Q. ChatGPT や Claude のチャットと何が違うの？</summary>
+    <p>チャットは「会話する」だけ。エージェントは「<b>こちらの環境で実際に手を動かす</b>」のが違いです。例：チャットは「メールの返信文を提案」、エージェントは「メールを実際に読みに行って、返信を下書きして、送信前にあなたに見せる」。</p>
+  </details>
+
+  <details>
+    <summary>Q. 自分でAIを“雇う”ような感覚？</summary>
+    <p>近いです。1人の専門スタッフ（レシピ集）を作ったら、必要な時だけ厨房（環境）に呼び出して、1件の仕事（セッション）をさせ、終わったら帰す。<b>正社員ではなく、必要な時だけ呼べる派遣スタッフ</b>のイメージ。</p>
+  </details>
+
+  <details>
+    <summary>Q. お金はどのくらいかかる？</summary>
+    <p>動画時点で、エージェントを動かす「部屋代」が <b>1時間あたり約12円</b>（$0.08）。これに、AIの考えごと（Claudeの利用料）が別途乗ります。24時間×30日フル稼働でも月5,000〜8,000円台が目安。</p>
+  </details>
+
+  <details>
+    <summary>Q. AIが暴走したらどうするの？</summary>
+    <p>「取り返しのつかない操作」は、必ずアプリ側で<b>人間の承認ボタン</b>を挟むのが推奨設計。動画の最終STEPがまさにこの話で、エージェントが「これ実行していい？」と聞いてきたら、人間がYES/NOを返す仕組みを書きます。</p>
+  </details>
+
+  <details>
+    <summary>Q. 結局、自分は何から学べばいい？</summary>
+    <p>非エンジニアなら、まずは <b>Claude.ai</b> や <b>Claude Code</b> を触って「AIが自分の代わりに作業する」感覚を体験するのが最短。エンジニアと一緒に進めるなら、上記6ステップの「<b>1（レシピ）と5（道具）と6（人間承認）</b>」を言語化して渡せばOKです。</p>
+  </details>
+</section>
+
+<!-- ─────────────── FOR ENGINEERS ─────────────── -->
+<section>
+  <div class="hh">
+    <h2><span class="num">8</span>もう少し技術的に知りたい人へ</h2>
+    <p class="lede">この記事の元になった、エンジニア向けの詳細解剖（コード入り）もあります。</p>
+  </div>
+  <div class="card">
+    <p><a href="ship-your-first-managed-agent.html" style="color:var(--accent2);font-weight:700;text-decoration:none;border-bottom:1px solid var(--accent2)">→ エンジニア向け詳細版（コード・落とし穴・診断付き）</a></p>
+    <p style="font-size:13.5px;color:var(--muted);margin:8px 0 0">同じ37分動画を、API・SDK・コード例・落とし穴の観点で解剖したバージョン。社内エンジニアと議論するときの叩き台に使えます。</p>
+  </div>
+</section>
+
+<footer>
+  作成：2026-05-28 / 単体HTMLで動作・外部依存なし<br>
+  出典：<a href="https://www.youtube.com/watch?v=19HDQ9HppOA">Anthropic『Ship your first Managed Agent』</a> ／ <a href="https://platform.claude.com/docs/en/managed-agents/quickstart">公式 Quickstart</a> ／ <a href="https://x.com/kirillk_web3/status/2059705644983136638">紹介ツイート</a>
+</footer>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ship your first Managed Agent — 37分動画の解剖・診断・実装図解</title>
+<style>
+  :root{
+    --bg:#f5f8ff;
+    --bg2:#eaf1ff;
+    --ink:#0b1f3a;
+    --muted:#445573;
+    --line:#cdd9ee;
+    --line2:#dfe7f6;
+    --accent:#1f5fff;
+    --accent2:#0e3fa8;
+    --accent-soft:#e3edff;
+    --ok:#10a37f;
+    --warn:#d97706;
+    --bad:#dc2626;
+    --code-bg:#0b1f3a;
+    --code-ink:#e6efff;
+    --chip:#1f5fff;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:linear-gradient(180deg,var(--bg),var(--bg2));color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue","Hiragino Sans","Yu Gothic UI",sans-serif;line-height:1.65;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1100px;margin:0 auto;padding:40px 28px 96px}
+  header.hero{
+    background:#fff;border:1px solid var(--line);border-radius:18px;
+    padding:28px 32px;box-shadow:0 10px 30px rgba(15,41,99,0.06);
+  }
+  .kicker{font-size:12px;letter-spacing:.14em;color:var(--accent2);font-weight:700;text-transform:uppercase}
+  h1{font-size:30px;line-height:1.25;margin:6px 0 10px;letter-spacing:-.01em}
+  h1 .sub{display:block;font-size:16px;color:var(--muted);font-weight:500;margin-top:4px;letter-spacing:0}
+  .meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+  .chip{
+    display:inline-flex;align-items:center;gap:6px;
+    background:var(--accent-soft);color:var(--accent2);
+    border:1px solid #c8daff;border-radius:999px;
+    padding:5px 12px;font-size:12.5px;font-weight:600;
+  }
+  .chip.warn{background:#fff4e0;color:#7c4a02;border-color:#f3d49c}
+  .chip.ok{background:#e1f6ee;color:#0c6a4f;border-color:#b8e6d2}
+  .chip.bad{background:#fdecec;color:#8a1010;border-color:#f3bcbc}
+  .src{font-size:13px;color:var(--muted);margin-top:14px}
+  .src a{color:var(--accent2);text-decoration:none;border-bottom:1px dotted var(--accent2)}
+  section{margin-top:36px}
+  h2{font-size:22px;margin:0 0 14px;letter-spacing:-.005em;display:flex;align-items:center;gap:10px}
+  h2 .num{
+    display:inline-flex;align-items:center;justify-content:center;
+    width:30px;height:30px;border-radius:9px;
+    background:var(--accent);color:#fff;font-size:14px;font-weight:700;
+  }
+  h3{font-size:16px;margin:18px 0 8px;color:var(--accent2)}
+  p{margin:8px 0}
+  .card{
+    background:#fff;border:1px solid var(--line);border-radius:14px;
+    padding:22px 24px;box-shadow:0 4px 14px rgba(15,41,99,0.04);
+  }
+  .grid{display:grid;gap:14px}
+  .grid.cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .grid.cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .grid.cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+  @media (max-width:780px){
+    .grid.cols-2,.grid.cols-3,.grid.cols-4{grid-template-columns:1fr}
+  }
+  .kpi{
+    background:#fff;border:1px solid var(--line);border-radius:14px;
+    padding:18px 18px;display:flex;flex-direction:column;gap:6px;
+  }
+  .kpi .v{font-size:26px;font-weight:800;color:var(--accent2);letter-spacing:-.02em}
+  .kpi .l{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em}
+  .kpi .h{font-size:13px;color:var(--ink)}
+
+  /* core diagram */
+  .diagram{
+    background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;
+  }
+  .legend{font-size:12px;color:var(--muted);margin-top:6px}
+
+  /* steps */
+  .step{
+    background:#fff;border:1px solid var(--line);border-radius:14px;
+    padding:20px 22px;display:grid;grid-template-columns:64px 1fr;gap:18px;
+    box-shadow:0 4px 14px rgba(15,41,99,0.04);
+  }
+  .step .badge{
+    width:56px;height:56px;border-radius:14px;background:linear-gradient(135deg,#1f5fff,#0e3fa8);
+    color:#fff;display:flex;align-items:center;justify-content:center;
+    font-weight:800;font-size:22px;letter-spacing:-.02em;
+  }
+  .step h3{margin:0 0 6px;color:var(--ink);font-size:17px}
+  .step .ts{font-size:12px;color:var(--muted);margin-bottom:8px}
+  pre{
+    background:var(--code-bg);color:var(--code-ink);
+    padding:14px 16px;border-radius:10px;overflow:auto;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:12.5px;line-height:1.6;margin:10px 0 0;
+  }
+  code{
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    background:#eaf0ff;padding:1px 6px;border-radius:5px;font-size:12.5px;color:#103a8a;
+  }
+  pre code{background:transparent;color:inherit;padding:0}
+  .diag{
+    margin-top:12px;border-left:3px solid var(--accent);
+    background:#f4f8ff;border-radius:0 10px 10px 0;
+    padding:10px 14px;font-size:13.5px;
+  }
+  .diag b{color:var(--accent2)}
+
+  /* pitfalls */
+  .pit{
+    display:grid;grid-template-columns:46px 1fr;gap:12px;
+    border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff;
+  }
+  .pit .ic{
+    width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;
+    font-weight:800;color:#fff;font-size:16px;
+  }
+  .pit.bad .ic{background:var(--bad)}
+  .pit.warn .ic{background:var(--warn)}
+  .pit.ok .ic{background:var(--ok)}
+  .pit .t{font-weight:700;font-size:14px}
+  .pit .d{font-size:13px;color:var(--muted);margin-top:2px}
+
+  /* checklist */
+  table.check{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  table.check th,table.check td{padding:11px 14px;text-align:left;border-bottom:1px solid var(--line2);font-size:13.5px;vertical-align:top}
+  table.check th{background:var(--accent-soft);color:var(--accent2);font-weight:700;font-size:12.5px;letter-spacing:.04em}
+  table.check tr:last-child td{border-bottom:0}
+  .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+  .dot.ok{background:var(--ok)}
+  .dot.warn{background:var(--warn)}
+  .dot.bad{background:var(--bad)}
+
+  /* roadmap */
+  .road{
+    display:grid;grid-template-columns:repeat(4,1fr);gap:12px;
+  }
+  @media (max-width:780px){.road{grid-template-columns:1fr 1fr}}
+  .road .r{
+    background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;
+  }
+  .road .r .h{font-weight:800;color:var(--accent2);font-size:14px;margin-bottom:4px}
+  .road .r .d{font-size:12.5px;color:var(--muted)}
+
+  /* footer */
+  footer{margin-top:48px;padding-top:18px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+  footer a{color:var(--accent2);text-decoration:none}
+  .tldr{
+    background:linear-gradient(135deg,#0e3fa8,#1f5fff);
+    color:#fff;border-radius:14px;padding:22px 26px;
+    box-shadow:0 12px 30px rgba(15,41,99,0.18);
+  }
+  .tldr h2{color:#fff;margin:0 0 10px}
+  .tldr h2 .num{background:#fff;color:var(--accent2)}
+  .tldr p, .tldr li{color:#eaf0ff}
+  .tldr ul{margin:6px 0 0 18px;padding:0}
+  .tldr li{margin:4px 0;font-size:14px}
+
+  .annot{font-size:12px;color:var(--muted);margin-top:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <div class="kicker">フレーム解剖 · 実装診断 · 図解</div>
+  <h1>Ship your first Managed Agent — 37分動画の解剖
+    <span class="sub">Anthropic 公式 <code>@claude</code> 配信（2026-05-26）/ Kirill (@kirillk_web3) 推薦ツイートの元動画</span>
+  </h1>
+  <div class="meta">
+    <span class="chip">Source: YouTube · @claude</span>
+    <span class="chip">Length: 37:09 (2,229s)</span>
+    <span class="chip">Upload: 2026-05-26</span>
+    <span class="chip">Topic: Managed Agents 公開β</span>
+    <span class="chip warn">Beta header: managed-agents-2026-04-01</span>
+  </div>
+  <div class="src">
+    元ツイート: <a href="https://x.com/kirillk_web3/status/2059705644983136638">x.com/kirillk_web3/status/2059705644983136638</a><br>
+    本編動画: <a href="https://www.youtube.com/watch?v=19HDQ9HppOA">youtube.com/watch?v=19HDQ9HppOA</a> ／
+    公式Quickstart: <a href="https://platform.claude.com/docs/en/managed-agents/quickstart">platform.claude.com/docs/en/managed-agents/quickstart</a>
+  </div>
+</header>
+
+<!-- TL;DR -->
+<section>
+  <div class="tldr">
+    <h2><span class="num">★</span>30秒サマリー</h2>
+    <p>動画は「インシデント調査エージェント」を題材に、<b>Agent / Environment / Session / Events</b> という4概念だけで“動くエージェント”を出荷する流れを <b>6つの関数呼び出し</b> で示す。サーバー側のエージェントループは Anthropic が回し、開発者は「定義」「環境」「会話」「カスタムツール」だけを書く。最後に <b>Subagents / Vaults / Memory</b> へ拡張する道筋が提示される。</p>
+    <ul>
+      <li>“ループを自分で書かない”が中核思想（ホスト側ループに乗る）</li>
+      <li>Agent は<b>不変・バージョン管理</b>。毎リクエスト作り直すのはアンチパターン</li>
+      <li>クレデンシャルは <code>mcp_servers</code> ではなく <b>Vaults</b> に分離</li>
+    </ul>
+  </div>
+</section>
+
+<!-- KPIs -->
+<section>
+  <h2><span class="num">1</span>動画メタ & 重要数値</h2>
+  <div class="grid cols-4">
+    <div class="kpi"><div class="l">Duration</div><div class="v">37:09</div><div class="h">2,229 秒</div></div>
+    <div class="kpi"><div class="l">Concepts</div><div class="v">4</div><div class="h">Agent / Env / Session / Events</div></div>
+    <div class="kpi"><div class="l">Functions</div><div class="v">6</div><div class="h">create→stream まで</div></div>
+    <div class="kpi"><div class="l">Pricing</div><div class="v">$0.08<span style="font-size:14px">/h</span></div><div class="h">＋モデル利用料</div></div>
+  </div>
+</section>
+
+<!-- Core diagram -->
+<section>
+  <h2><span class="num">2</span>動画のメンタルモデル（コア4概念）</h2>
+  <div class="diagram">
+    <svg viewBox="0 0 1040 360" width="100%" role="img" aria-label="Agent/Environment/Session/Events diagram">
+      <defs>
+        <linearGradient id="g1" x1="0" x2="1"><stop offset="0" stop-color="#1f5fff"/><stop offset="1" stop-color="#0e3fa8"/></linearGradient>
+        <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+          <path d="M0,0 L10,5 L0,10 z" fill="#1f5fff"/>
+        </marker>
+      </defs>
+      <!-- Your code -->
+      <rect x="20" y="40" width="220" height="280" rx="14" fill="#fff" stroke="#cdd9ee"/>
+      <text x="130" y="68" text-anchor="middle" font-size="14" font-weight="700" fill="#0b1f3a">あなたのアプリ</text>
+      <rect x="40" y="86" width="180" height="40" rx="8" fill="#e3edff" stroke="#c8daff"/>
+      <text x="130" y="111" text-anchor="middle" font-size="12" fill="#0e3fa8">SDK / curl</text>
+      <rect x="40" y="138" width="180" height="40" rx="8" fill="#e3edff" stroke="#c8daff"/>
+      <text x="130" y="163" text-anchor="middle" font-size="12" fill="#0e3fa8">user.message を送信</text>
+      <rect x="40" y="190" width="180" height="40" rx="8" fill="#e3edff" stroke="#c8daff"/>
+      <text x="130" y="215" text-anchor="middle" font-size="12" fill="#0e3fa8">SSE で events を受信</text>
+      <rect x="40" y="242" width="180" height="60" rx="8" fill="#fff" stroke="#dfe7f6"/>
+      <text x="130" y="266" text-anchor="middle" font-size="11.5" fill="#445573">tool_use → 確認</text>
+      <text x="130" y="284" text-anchor="middle" font-size="11.5" fill="#445573">status_idle → 終了</text>
+
+      <!-- Anthropic side -->
+      <rect x="290" y="20" width="730" height="320" rx="14" fill="#f4f8ff" stroke="#cdd9ee"/>
+      <text x="655" y="44" text-anchor="middle" font-size="14" font-weight="700" fill="#0e3fa8">Anthropic Managed Agents（ホスト側）</text>
+
+      <!-- Agent -->
+      <rect x="310" y="64" width="200" height="120" rx="12" fill="url(#g1)"/>
+      <text x="410" y="88" text-anchor="middle" font-size="13" font-weight="800" fill="#fff">Agent (versioned)</text>
+      <text x="410" y="108" text-anchor="middle" font-size="11.5" fill="#eaf0ff">model / system</text>
+      <text x="410" y="124" text-anchor="middle" font-size="11.5" fill="#eaf0ff">tools / MCP / skills</text>
+      <text x="410" y="158" text-anchor="middle" font-size="10.5" fill="#eaf0ff">一度作って ID を保存</text>
+      <text x="410" y="172" text-anchor="middle" font-size="10.5" fill="#eaf0ff">update で新 version</text>
+
+      <!-- Environment -->
+      <rect x="530" y="64" width="200" height="120" rx="12" fill="#fff" stroke="#1f5fff" stroke-width="1.5"/>
+      <text x="630" y="88" text-anchor="middle" font-size="13" font-weight="800" fill="#0e3fa8">Environment</text>
+      <text x="630" y="108" text-anchor="middle" font-size="11.5" fill="#445573">cloud or self-hosted</text>
+      <text x="630" y="124" text-anchor="middle" font-size="11.5" fill="#445573">networking 設定</text>
+      <text x="630" y="158" text-anchor="middle" font-size="10.5" fill="#445573">セッションごとに</text>
+      <text x="630" y="172" text-anchor="middle" font-size="10.5" fill="#445573">コンテナを払い出し</text>
+
+      <!-- Session -->
+      <rect x="750" y="64" width="250" height="120" rx="12" fill="#fff" stroke="#1f5fff" stroke-width="1.5"/>
+      <text x="875" y="88" text-anchor="middle" font-size="13" font-weight="800" fill="#0e3fa8">Session（実行中インスタンス）</text>
+      <text x="875" y="110" text-anchor="middle" font-size="11.5" fill="#445573">agent_id + environment_id</text>
+      <text x="875" y="126" text-anchor="middle" font-size="11.5" fill="#445573">agent loop が回る</text>
+      <text x="875" y="158" text-anchor="middle" font-size="11" fill="#445573">tool 実行 → 観測 → 再推論</text>
+      <text x="875" y="172" text-anchor="middle" font-size="11" fill="#445573">→ idle で停止</text>
+
+      <!-- Events bar -->
+      <rect x="310" y="210" width="690" height="110" rx="12" fill="#fff" stroke="#cdd9ee"/>
+      <text x="655" y="232" text-anchor="middle" font-size="13" font-weight="800" fill="#0e3fa8">Events（双方向ストリーム）</text>
+      <g font-size="11" fill="#0b1f3a">
+        <rect x="328" y="246" width="150" height="56" rx="8" fill="#e3edff" stroke="#c8daff"/>
+        <text x="403" y="268" text-anchor="middle" font-weight="700">user.message</text>
+        <text x="403" y="286" text-anchor="middle" fill="#445573">あなた → Agent</text>
+
+        <rect x="488" y="246" width="150" height="56" rx="8" fill="#e3edff" stroke="#c8daff"/>
+        <text x="563" y="268" text-anchor="middle" font-weight="700">agent.message</text>
+        <text x="563" y="286" text-anchor="middle" fill="#445573">Agent → あなた</text>
+
+        <rect x="648" y="246" width="150" height="56" rx="8" fill="#e3edff" stroke="#c8daff"/>
+        <text x="723" y="268" text-anchor="middle" font-weight="700">agent.tool_use</text>
+        <text x="723" y="286" text-anchor="middle" fill="#445573">ツール呼び出し</text>
+
+        <rect x="808" y="246" width="170" height="56" rx="8" fill="#e3edff" stroke="#c8daff"/>
+        <text x="893" y="268" text-anchor="middle" font-weight="700">session.status_idle</text>
+        <text x="893" y="286" text-anchor="middle" fill="#445573">セッション停止</text>
+      </g>
+
+      <!-- arrows -->
+      <line x1="240" y1="160" x2="305" y2="160" stroke="#1f5fff" stroke-width="2" marker-end="url(#arr)"/>
+      <line x1="305" y1="265" x2="245" y2="210" stroke="#1f5fff" stroke-width="2" marker-end="url(#arr)"/>
+    </svg>
+    <div class="legend">青塗りが <b>Agent</b>（不変・版管理される“設計図”）／白枠が実行時のリソース。<b>Session</b> がコンテナ上でループを回し、<b>Events</b> でアプリと双方向通信する。</div>
+  </div>
+</section>
+
+<!-- 6 steps timeline -->
+<section>
+  <h2><span class="num">3</span>動画フレーム別 — “6つの関数で出荷する”の解剖</h2>
+  <p class="annot">タイムコードは動画構成からの推定区切り（厳密な公式チャプターではない）。各STEPで <b>最小コード</b> と <b>診断（落とし穴と修正）</b> をセットで示す。</p>
+
+  <div class="grid" style="gap:16px;margin-top:14px">
+
+    <div class="step">
+      <div class="badge">1</div>
+      <div>
+        <h3>イントロ — なぜ“出荷可能なエージェント”は難しいか</h3>
+        <div class="ts">00:00 〜 約03:00</div>
+        <p>サンドボックス、状態管理、認可、エラー復旧、コンテキスト管理、ツール調停、チェックポイント… これらを自前で組むと3〜6ヶ月。<b>Managed Agents は“この6ヶ月を消す”</b>のが価値提案。題材は SRE 向けの <b>incident-investigator</b>。</p>
+        <div class="diag"><b>診断 :</b> 「とりあえず Claude API + while ループ」で始めると、人間がツールごとに retry / timeout / context 切り詰めを書く羽目になる。本動画の主張は「<b>ループの所有権をホストに渡せ</b>」。</div>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="badge">2</div>
+      <div>
+        <h3>STEP 1 — Agent を定義する（一度だけ）</h3>
+        <div class="ts">約03:00 〜 09:00</div>
+        <p>model / system / tools / MCP / skills を束ねた“設計図”を作る。返ってくる <code>agent.id</code> と <code>version</code> はアプリに永続化する。</p>
+<pre><code>agent = client.beta.agents.create(
+    name="Incident Investigator",
+    model="claude-opus-4-7",
+    system="You are an SRE copilot. Reproduce, isolate, and explain incidents.",
+    tools=[{"type": "agent_toolset_20260401"}],   # bash / files / web など同梱
+)
+AGENT_ID = agent.id   # ← ここを忘れない</code></pre>
+        <div class="diag"><b>診断 ❌ :</b> リクエストごとに <code>agents.create</code> を呼ぶと、Console に幽霊エージェントが量産されバージョン差分が追えなくなる。<b>✅ 修正 :</b> セットアップ時に1回だけ作り、<code>AGENT_ID</code> を環境変数 or DB に保存。更新は <code>agents.update</code> で <b>新 version を切る</b>。</div>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="badge">3</div>
+      <div>
+        <h3>STEP 2 — Environment を作る（コンテナ仕様）</h3>
+        <div class="ts">約09:00 〜 13:30</div>
+        <p>セッションが回るサンドボックスの型。<code>cloud</code>（Anthropic 払い出し）か <code>self_hosted</code>（自社 VPC のワーカー）。ネットワーク開放範囲はここで決まる。</p>
+<pre><code>env = client.beta.environments.create(
+    name="sre-quickstart-env",
+    config={"type": "cloud",
+            "networking": {"type": "unrestricted"}},
+)
+ENV_ID = env.id</code></pre>
+        <div class="diag"><b>診断 ⚠️ :</b> <code>"unrestricted"</code> はデモ向け。本番では <code>allowlist</code> による egress 制御に切り替えること。社内 DB に触らせるなら <code>self_hosted</code> + <code>EnvironmentWorker.run()</code>。</div>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="badge">4</div>
+      <div>
+        <h3>STEP 3 — Session を起動する</h3>
+        <div class="ts">約13:30 〜 17:00</div>
+        <p>「設計図 × 実行場所」を結びつけ、走るインスタンスを得る。<b>Session が agent.version に pin される</b>のが重要。</p>
+<pre><code>session = client.beta.sessions.create(
+    agent=AGENT_ID,              # 文字列なら最新版
+    # agent={"type":"agent","id":AGENT_ID,"version":"3"}  # 版指定
+    environment_id=ENV_ID,
+    title="incident-2026-05-26-payments-api",
+)</code></pre>
+        <div class="diag"><b>診断 :</b> 走行中の長尺セッションを壊さずに改善できるのは、Session が版を握っているから。リグレッションが疑わしいときは旧 version を pin した A/B セッションを並走させて差分を観測する（動画後半の評価パートで実演）。</div>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="badge">5</div>
+      <div>
+        <h3>STEP 4 — ストリームを開いて user.message を投入</h3>
+        <div class="ts">約17:00 〜 22:00</div>
+        <p>SSE を <b>先に開いてからメッセージを送る</b>。API 側は stream 接続前に届いたイベントもバッファするが、再接続時のリプレイは無いため <code>GET /events</code> でリストアする。</p>
+<pre><code>with client.beta.sessions.events.stream(session.id) as stream:
+    client.beta.sessions.events.send(session.id, events=[{
+        "type": "user.message",
+        "content": [{"type":"text",
+            "text":"payments-api の 5xx スパイクを調査して原因仮説を3つ出して"}]
+    }])
+
+    for ev in stream:
+        match ev.type:
+            case "agent.message":     print("".join(b.text for b in ev.content), end="")
+            case "agent.tool_use":    print(f"\n[tool: {ev.name}]")
+            case "session.status_idle": break</code></pre>
+        <div class="diag"><b>診断 ❌ :</b> SSE の HTTP timeout を「セッションのデッドライン」だと思い込むと、再接続のたびに重複処理が走る。<b>✅ 修正 :</b> 切れたら <code>GET /v1/sessions/{id}/events</code> で取り直し、<b>event.id でデデュープ</b>してから stream を再開。</div>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="badge">6</div>
+      <div>
+        <h3>STEP 5 — カスタムツールを差し込む（自社の眼と手）</h3>
+        <div class="ts">約22:00 〜 28:30</div>
+        <p>同梱の <code>agent_toolset_20260401</code> に加え、<b>MCP サーバー</b>として自社の Grafana / PagerDuty / GitHub などを刺す。<b>認可はツール宣言ではなく Vault に分離</b>するのがこの動画の最重要メッセージ。</p>
+<pre><code># 1) Agent 側（クレデンシャルは書かない）
+client.beta.agents.update(AGENT_ID, mcp_servers=[
+    {"type":"sse","name":"grafana","url":"https://mcp.internal/grafana/sse"},
+    {"type":"sse","name":"github","url":"https://mcp.internal/github/sse"},
+])
+
+# 2) Vault 側（資格情報をここに集約）
+vault = client.beta.vaults.create()
+client.beta.vaults.credentials.create(vault_id=vault.id,
+    name="github_token",
+    credential_source={"type":"api_token","api_token": GH_TOKEN})
+
+# 3) Session 起動時に vault を付ける
+session = client.beta.sessions.create(
+    agent=AGENT_ID, environment_id=ENV_ID, vault_ids=[vault.id])</code></pre>
+        <div class="diag"><b>診断 ❌ :</b> <code>mcp_servers</code> の URL に <code>?token=...</code> を埋めると、Agent 設定が秘密情報を抱え、版管理した瞬間にリークする。<b>✅ 修正 :</b> Vault に逃がす。OAuth リフレッシュはホスト側が自動回転してくれる。</div>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="badge">7</div>
+      <div>
+        <h3>STEP 6 — 実行をハンドリングして“出荷形”にする</h3>
+        <div class="ts">約28:30 〜 34:00</div>
+        <p><code>agent.tool_use</code> に対するアプリ側の確認、<code>session.status_idle</code> での後処理、Webhook 受け取り、失敗時の再開（resume）まで通すと “1回動いた” が “本番で回る” に化ける。</p>
+<pre><code># ループの所有権はホスト側。あなたが書くのは“側面の蛇口”だけ
+for ev in stream:
+    if ev.type == "agent.tool_use" and ev.name == "deploy_rollback":
+        if not human_approved(ev.input):                  # 承認ゲート
+            client.beta.sessions.events.send(session.id, events=[{
+                "type":"user.tool_confirmation",
+                "tool_use_id": ev.id,
+                "tool_result": "DENIED: needs manager approval"}])
+            continue
+    if ev.type == "session.status_idle":
+        persist_report(session.id); break</code></pre>
+        <div class="diag"><b>診断 :</b> 「破壊的ツール」は MCP 側ではなく<b>アプリ側のイベントハンドラで人間ゲートを噛ませる</b>のが王道。ホストループは止められない前提で“間に立つ”設計に。</div>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="badge">8</div>
+      <div>
+        <h3>クロージング — 本番化ロードマップ</h3>
+        <div class="ts">約34:00 〜 37:09</div>
+        <p>動画末尾で次の4機能が「明日から伸ばす方向」として提示される。詳細は別動画/別ドキュメント送り。</p>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- pitfalls panel -->
+<section>
+  <h2><span class="num">4</span>細かい診断 — 視聴中につい見落とす落とし穴</h2>
+  <div class="grid cols-2">
+    <div class="pit bad"><div class="ic">✕</div><div><div class="t">毎リクエストで <code>agents.create</code></div><div class="d">Console が幽霊で埋まり、バージョン差分が辿れない。<b>1回作って ID を永続化</b>。</div></div></div>
+    <div class="pit bad"><div class="ic">✕</div><div><div class="t"><code>tools</code> を Session に渡す</div><div class="d">ツールは Agent に属する。Session 側に書いても効かない or 無視される。</div></div></div>
+    <div class="pit bad"><div class="ic">✕</div><div><div class="t">MCP 認可を <code>mcp_servers</code> に直書き</div><div class="d">Agent 設定に秘密が乗る＝版差分でリーク。必ず <b>Vaults</b> に分離。</div></div></div>
+    <div class="pit warn"><div class="ic">!</div><div><div class="t">SSE 切断＝セッション終了と誤解</div><div class="d">セッションは生きている。<b>GET /events で取り直し → id デデュープ</b> → ストリーム再接続。</div></div></div>
+    <div class="pit warn"><div class="ic">!</div><div><div class="t">破壊的ツールに人間ゲート無し</div><div class="d">アプリ側で <code>agent.tool_use</code> を観測し、<code>user.tool_confirmation</code> で DENY/APPROVE を返す層を必ず挟む。</div></div></div>
+    <div class="pit warn"><div class="ic">!</div><div><div class="t"><code>networking: unrestricted</code> のまま本番</div><div class="d">デモ用設定。本番は allowlist か <b>self_hosted</b> + 社内ワーカーへ。</div></div></div>
+    <div class="pit ok"><div class="ic">✓</div><div><div class="t">Agent の更新は <code>agents.update</code></div><div class="d">新 version が切られ、稼働中 Session は旧 version を保持。ロールバック容易。</div></div></div>
+    <div class="pit ok"><div class="ic">✓</div><div><div class="t">SDK 利用なら beta ヘッダ自動付与</div><div class="d"><code>client.beta.*</code> 経由なら <code>managed-agents-2026-04-01</code> が自動。生 curl 時のみ自分で付ける。</div></div></div>
+  </div>
+</section>
+
+<!-- Roadmap -->
+<section>
+  <h2><span class="num">5</span>動画後半が指し示す“本番化ロードマップ”</h2>
+  <div class="road">
+    <div class="r"><div class="h">Subagents</div><div class="d">Coordinator が分業エージェントを並列起動。Code with Claude 2026 で発表された <i>multiagent coordinator</i>。</div></div>
+    <div class="r"><div class="h">Vaults</div><div class="d">OAuth / API トークンを Session 単位で attach。リフレッシュは自動回転。</div></div>
+    <div class="r"><div class="h">Memory Stores</div><div class="d">Session 横断の永続記憶。<code>session_resources</code> で attach。</div></div>
+    <div class="r"><div class="h">Dreaming</div><div class="d">タスク間でエージェントが「ノート」を取り、学びを蓄積（リサーチプレビュー）。</div></div>
+  </div>
+</section>
+
+<!-- Checklist -->
+<section>
+  <h2><span class="num">6</span>視聴後 30分でやるチェックリスト診断</h2>
+  <table class="check">
+    <thead>
+      <tr><th style="width:46%">アクション</th><th style="width:18%">所要</th><th>到達状態の判定基準</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><span class="dot ok"></span>SDK インストール & API キー <code>export</code></td><td>3 min</td><td><code>ant --version</code> が通る／<code>ANTHROPIC_API_KEY</code> セット済</td></tr>
+      <tr><td><span class="dot ok"></span><b>Agent を1個だけ作って ID を保存</b></td><td>5 min</td><td>Console で <i>version=1</i> が見える。再実行で増えない</td></tr>
+      <tr><td><span class="dot ok"></span>cloud Environment を作成</td><td>2 min</td><td><code>ENV_ID</code> を取得して環境変数化</td></tr>
+      <tr><td><span class="dot ok"></span>Session で “Fibonacci” デモを走らせる</td><td>5 min</td><td><code>fibonacci.txt</code> が container 内に生成、最後に <code>session.status_idle</code></td></tr>
+      <tr><td><span class="dot warn"></span>自社カスタムツール（MCP 1本）を Agent に紐付け</td><td>10 min</td><td>Vault 経由で資格情報が刺さり、<code>tool_use</code> イベントが流れる</td></tr>
+      <tr><td><span class="dot warn"></span>“破壊的ツール” に人間承認ゲートを挟む</td><td>5 min</td><td><code>user.tool_confirmation</code> で DENY パスを確認</td></tr>
+      <tr><td><span class="dot bad"></span>SSE 切断 → リストアを意図的に試す</td><td>5 min</td><td><code>GET /events</code> + id デデュープで再開できる</td></tr>
+    </tbody>
+  </table>
+  <div class="annot">凡例: <span class="dot ok"></span>必須 / <span class="dot warn"></span>推奨 / <span class="dot bad"></span>本番化の前に必ず1度実験すべき項目</div>
+</section>
+
+<!-- Reading list -->
+<section>
+  <h2><span class="num">7</span>読み合わせ用リンク（動画と並走する公式リソース）</h2>
+  <div class="card">
+    <ul style="margin:6px 0 0 18px;padding:0;font-size:14px">
+      <li><a href="https://www.youtube.com/watch?v=19HDQ9HppOA">本編動画 / Ship your first Managed Agent (37:09)</a></li>
+      <li><a href="https://platform.claude.com/docs/en/managed-agents/quickstart">公式 Quickstart（4ステップ）</a></li>
+      <li><a href="https://github.com/anthropics/skills/blob/main/skills/claude-api/shared/managed-agents-overview.md">anthropics/skills · managed-agents-overview.md</a>（落とし穴・Vaults・Subagents の決定版）</li>
+      <li><a href="https://platform.claude.com/docs/en/managed-agents/sessions">Sessions ドキュメント（version pin / resume）</a></li>
+      <li><a href="https://www.youtube.com/watch?v=mR-WAvEPRwE">Anthropic Workshop: Build Agents That Run for Hours（75分・補講）</a></li>
+      <li><a href="https://x.com/kirillk_web3/status/2059705644983136638">紹介ツイート (@kirillk_web3)</a></li>
+    </ul>
+  </div>
+</section>
+
+<footer>
+  Generated: 2026-05-28 · 単体HTML / 外部依存なし · このページは <code>/Users/moriyushiro/読書/生成AI/Agent-ClaudeCode-School/ship-your-first-managed-agent.html</code> として保存されています。
+</footer>
+
+</div>
+</body>
+</html>
